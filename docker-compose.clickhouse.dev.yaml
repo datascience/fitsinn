@@ -4,8 +4,6 @@ services:
     build:
       context: ./fits
       dockerfile: ./Dockerfile
-    # FITS 1.5 bundles x86-64 native libraries for MediaInfo.
-    platform: linux/amd64
     container_name: fits
     environment:
       CATALINA_OPTS: -DFITS_SERVICE_PROPS=/etc/fits-service.properties

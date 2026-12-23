@@ -28,7 +28,8 @@ like [FITS](https://projects.iq.harvard.edu/fits/).
 
 ### Docker Compose
 
-Run this command from the repository root to build the web client and start the services.
+For a new installation, run this command from the repository root. If you have existing
+collections, follow the [upgrade instructions](#upgrade) before starting the new version.
 
 ```bash
 docker compose up -d --build
@@ -43,15 +44,39 @@ Additional uploads wait in the queue.
 
 ### Upgrade
 
-Back up any collections you want to keep. After updating the checkout, run
+Both Compose files use the named volume `clickhouse-data` at `/var/lib/clickhouse`.
+Keep the same Compose project name so both configurations use the same data
+(normally `fitsinn_clickhouse-data`). Ordinary `docker compose down` preserves this
+volume. **`docker compose down -v` deletes it.** Keep a separate backup.
+
+#### One-time migration from an anonymous volume
+
+If upgrading from a version without a named volume, back up your collections and
+stop the old stack with `docker compose stop`. Keep the old container in place so
+the migration can find its data. Update the checkout, then run the following
+**before the first `up`**. For development, run
+`export COMPOSE_FILE=docker-compose.clickhouse.dev.yaml` before these steps.
+
+```bash
+sh utils/migrate-clickhouse.sh
+```
+
+The script mounts the source read-only, copies the stopped database into an empty
+named volume and compares the files. Allow space for a second copy. If the old
+container was removed, use `sh utils/migrate-clickhouse.sh OLD_VOLUME_NAME` with
+the verified original Docker volume name. If the copy fails, keep the old volume
+and resolve the problem before starting ClickHouse.
+
+#### Start the updated services
+
+After updating the checkout and completing any required migration, run
 
 ```bash
 docker compose pull --ignore-buildable
 docker compose up -d --build
 ```
 
-Use `docker compose stop` to stop the app. Running `docker compose down` detaches the
-anonymous ClickHouse volume, so a subsequent start will use a fresh database.
+Verify your collections in the dashboard before removing any old volumes.
 
 ### Local Development Build
 

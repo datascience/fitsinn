@@ -48,6 +48,8 @@ services:
   db-docker:
     image: yandex/clickhouse-server
     container_name: db-docker
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
     networks:
       - web
     ports:
@@ -92,3 +94,6 @@ services:
 
 networks:
   web:
+
+volumes:
+  clickhouse-data:

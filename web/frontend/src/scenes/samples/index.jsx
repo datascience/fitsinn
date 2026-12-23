@@ -2,12 +2,13 @@ import { Box } from "@mui/material";
 import Header from "../../components/Header";
 import Table from "../../components/Table";
 import React, { useState, useEffect } from "react";
-import { BACKEND_URL } from "../../AppConfig";
+import { BACKEND_URL, useDataset } from "../../AppConfig";
 import { useNavigate } from "react-router-dom";
 
 import { useSessionStorage } from "@uidotdev/usehooks";
 
 const Samples = () => {
+  const { dataset } = useDataset();
   const [filter, setFilter] = useSessionStorage("filterString", "");
 
   const [selectedObject, setSelectedObject] = useSessionStorage(
@@ -41,6 +42,7 @@ const Samples = () => {
         };
 
         const params = new URLSearchParams();
+        params.append('datasetName', dataset)
         params.append('filter', filter)
         params.append('algorithm',"SELECTIVE_FEATURE_DISTRIBUTION")
         params.append('properties', ["FORMAT", "MIMETYPE", "FORMAT_VERSION"])
@@ -62,7 +64,7 @@ const Samples = () => {
       }
     };
     fetchPost();
-  }, [filter]);
+  }, [filter, dataset]);
 
   const initialState = {
     sorting: {

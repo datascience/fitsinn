@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import Header from "../../components/Header";
 import Table from "../../components/Table";
 import React, { useEffect, useState } from "react";
-import { BACKEND_URL } from "../../AppConfig";
+import { BACKEND_URL, useDataset } from "../../AppConfig";
 import { useNavigate } from "react-router-dom";
 import { useSessionStorage } from "@uidotdev/usehooks";
 
@@ -19,10 +19,7 @@ const Objects = () => {
     "selectedObject",
     ""
   );
-  const [dataset, setDataset] = useSessionStorage(
-      "dataset",
-      ""
-  );
+  const { dataset } = useDataset();
   const [filter, setFilter] = useSessionStorage("filterString", "");
   const navigate = useNavigate();
   useEffect(() => {
@@ -66,7 +63,7 @@ const Objects = () => {
       }
     };
     fetchPost();
-  }, [filter]);
+  }, [filter, dataset]);
 
   const initialState = {
     sorting: {

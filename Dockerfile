@@ -1,15 +1,11 @@
-FROM maven:3.9.0 as builder
+FROM maven:3.9-eclipse-temurin-17 AS builder
 COPY . /app
 WORKDIR /app
-RUN --mount=type=cache,target=/root/.m2  mvn -pl -web clean install -Dspring.profiles.active=h2
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -pl -web clean install -Dspring.profiles.active=h2
 
-FROM openjdk:21-jdk-slim
+FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
-RUN printenv
-COPY --from=builder /app/main/target/fitsinn-main-*.jar ./app.jar
-
-RUN chown 1001 ./app.jar \
-    && chmod "g+rwX" ./app.jar
+COPY --from=builder --chown=1001:0 /app/main/target/fitsinn-main-*.jar ./app.jar
 
 USER 1001
 EXPOSE 8080

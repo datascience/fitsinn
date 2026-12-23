@@ -1,15 +1,12 @@
 import SimpleBarChart from "../../components/SimpleBarChart";
 import React, { useState, useEffect } from "react";
-import { BACKEND_URL } from "../../AppConfig";
+import { BACKEND_URL, useDataset } from "../../AppConfig";
 import { useSessionStorage } from "@uidotdev/usehooks";
 import { dateProperties } from "../../components/Filter";
 
 const PropertyValueDistribution = (payload) => {
   const [filter, setFilter] = useSessionStorage("filterString", "");
-  const [dataset, setDataset] = useSessionStorage(
-    "dataset",
-    ""
-  );
+  const { dataset } = useDataset();
   const [data, setData] = useState([]);
   // GET with fetch API
   useEffect(() => {

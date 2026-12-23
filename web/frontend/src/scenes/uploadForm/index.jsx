@@ -1,12 +1,13 @@
-import { Box, Button } from "@mui/material";
+import { Box } from "@mui/material";
 import Header from "../../components/Header";
 import Upload from "../../components/Upload";
 import TextField from "@mui/material/TextField";
-import React from "react";
-import { useContext, useState } from "react";
+import React, { useState } from "react";
+import { useDataset } from "../../AppConfig";
 
 const UploadForm = () => {
-  const [newDataset, setNewDataset] = useState("");
+  const { dataset } = useDataset();
+  const [newDataset, setNewDataset] = useState(dataset);
 
   const handleTextInputChange = (event) => {
     setNewDataset(event.target.value);
@@ -23,7 +24,7 @@ const UploadForm = () => {
         <TextField
           id="outlined-basic"
           label="Target Dataset"
-          defaultValue="current"
+          value={newDataset}
           onChange={handleTextInputChange}
         />
       </Box>

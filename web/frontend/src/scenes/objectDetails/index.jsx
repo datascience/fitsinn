@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import Header from "../../components/Header";
 import Table from "../../components/Table";
 import React, { useEffect, useState } from "react";
-import { BACKEND_URL } from "../../AppConfig";
+import { BACKEND_URL, useDataset } from "../../AppConfig";
 import { useSessionStorage } from "@uidotdev/usehooks";
 
 const ObjectDetails = () => {
@@ -26,10 +26,7 @@ const ObjectDetails = () => {
     ""
   );
 
-  const [dataset, setDataset] = useSessionStorage(
-      "dataset",
-      ""
-  );
+  const { dataset } = useDataset();
 
   useEffect(() => {
     console.log("loading the object details list");
@@ -87,7 +84,7 @@ const ObjectDetails = () => {
       }
     };
     fetchPost();
-  }, [selectedObject]);
+  }, [selectedObject, dataset]);
 
   const columns = [
     {

@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
-import { useTracked } from "react-tracked";
-import AlertMessage from "./components/AlertMessage";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useSessionStorage } from "@uidotdev/usehooks";
+import { useLocation } from "react-router-dom";
+import AlertMessage from "./components/AlertMessage";
 
 export const BACKEND_URL =
   "http://" +
@@ -9,84 +9,109 @@ export const BACKEND_URL =
   ":" +
   process.env.REACT_APP_REST_API_PORT;
 
-const AppConfig = () => {
-  const [errorMessage, setErrorMessage] = useSessionStorage("errorMessage", "");
-  const [globalProperties, setGlobalProperties] = useSessionStorage(
-    "globalProperties",
-    []
-  );
-  const [globalStatistics, setGlobalStatistics] = useSessionStorage(
-    "globalStatistics",
-    []
-  );
+const DatasetContext = createContext(null);
+export const useDataset = () => useContext(DatasetContext);
 
-  var myHeaders = new Headers();
-  myHeaders.append("Content-Type", "application/json");
+const AppConfig = ({ children }) => {
+  const [savedDataset, setDataset] = useSessionStorage("dataset", "");
+  const [datasets, setDatasets] = useState(null);
+  const [error, setError] = useState("");
+  const request = useRef(null);
 
-  var requestOptions = {
-    method: "POST",
-    headers: myHeaders,
-    redirect: "follow",
-  };
-
-  const [dataset, setDataset] = useSessionStorage("dataset", "");
-
-  const fetchGlobalProperties = async () => {
-    await fetch(
-      BACKEND_URL +
-        "/statistics?" +
-        new URLSearchParams({
-          datasetName: dataset,
-        }),
-      requestOptions
-    );
-    const response = await fetch(
-      BACKEND_URL +
-        "/properties?" +
-        new URLSearchParams({
-          datasetName: dataset,
-        })
-    );
-    let data = await response.json();
-    let properties = data.map((prop) => prop.property);
-    setGlobalProperties(properties);
-  };
-
-  const fetchGlobalStatistics = async () => {
-    const response = await fetch(
-      BACKEND_URL +
-        "/statistics?" +
-        new URLSearchParams({
-          datasetName: dataset,
-        }),
-      requestOptions
-    );
-    let data = await response.json();
-    setGlobalStatistics(data);
-  };
-
-  const fetchHealth = async () => {
+  const refreshDatasets = useCallback(async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     try {
-      const response = await fetch(BACKEND_URL + "/health");
-      await response;
-    } catch (error) {
-      console.log(error);
-      setErrorMessage("REST API is not accessible!");
+      const response = await fetch(BACKEND_URL + "/datasets", { signal: controller.signal });
+      if (!response.ok) throw new Error("Failed to fetch datasets");
+      const names = await response.json();
+      if (!controller.signal.aborted) {
+        setDatasets(names);
+        setError("");
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setError("Could not load datasets.");
     }
-  };
-
-  const fetchInitialData = async () => {
-    await fetchHealth();
-    await fetchGlobalProperties();
-    await fetchGlobalStatistics();
-  };
-
-  useEffect(() => {
-    fetchInitialData();
   }, []);
 
+  useEffect(() => {
+    refreshDatasets();
+    return () => request.current?.abort();
+  }, [refreshDatasets]);
+
+  // A saved name may have been deleted, even while the browser was closed.
+  const dataset = datasets?.includes(savedDataset) ? savedDataset
+    : datasets?.includes("current") ? "current" : datasets?.[0];
+
+  useEffect(() => {
+    if (dataset && dataset !== savedDataset) setDataset(dataset);
+  }, [dataset, savedDataset, setDataset]);
+
+  const deleteDataset = async (name) => {
+    const params = new URLSearchParams({ datasetName: name });
+    const response = await fetch(BACKEND_URL + "/datasets?" + params, { method: "DELETE" });
+    if (!response.ok) throw new Error("Failed to delete dataset");
+    // Deleting the last dataset can create an empty one with the same name.
+    if (dataset === name) setDatasets(null);
+    await refreshDatasets();
+  };
+
+  if (!dataset) {
+    if (datasets?.length === 0 || error) {
+      return <div>{error || "No datasets available."} <button onClick={refreshDatasets}>Retry</button></div>;
+    }
+    return <div>Loading datasets…</div>;
+  }
+
   return (
-    <div>{errorMessage ? <AlertMessage message={errorMessage} /> : null}</div>
+    <ActiveDataset
+      key={dataset}
+      dataset={dataset}
+      datasets={datasets}
+      selectDataset={setDataset}
+      refreshDatasets={refreshDatasets}
+      deleteDataset={deleteDataset}
+    >
+      {children}
+      {error && <AlertMessage message={error} />}
+    </ActiveDataset>
+  );
+};
+
+// Keep properties and charts scoped to the selected dataset, including on fallback.
+const ActiveDataset = ({ children, dataset, ...actions }) => {
+  const [properties, setProperties] = useState([]);
+  const [error, setError] = useState("");
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ datasetName: dataset });
+    const loadProperties = async () => {
+      try {
+        const response = await fetch(BACKEND_URL + "/properties?" + params, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Failed to fetch properties");
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setProperties(data.map(prop => prop.property));
+          setError("");
+        }
+      } catch (e) {
+        if (!controller.signal.aborted) setError("Could not load dataset properties.");
+      }
+    };
+    loadProperties();
+    return () => controller.abort();
+  }, [dataset, pathname]);
+
+  return (
+    <DatasetContext.Provider value={{ dataset, properties, ...actions }}>
+      {children}
+      {error && <AlertMessage message={error} />}
+    </DatasetContext.Provider>
   );
 };
 

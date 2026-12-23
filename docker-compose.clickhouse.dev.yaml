@@ -1,5 +1,3 @@
-version: '3'
-
 services:
 
   fits:
@@ -7,6 +5,10 @@ services:
       context: ./fits
       dockerfile: ./Dockerfile
     container_name: fits
+    environment:
+      CATALINA_OPTS: -DFITS_SERVICE_PROPS=/etc/fits-service.properties
+    volumes:
+      - ./config/fits-service.properties:/etc/fits-service.properties:ro
     env_file: .env
     networks:
       - web
@@ -29,8 +31,10 @@ services:
     ports:
       - 8082:8080
     depends_on:
-      - fits
-      - db-docker
+      fits:
+        condition: service_started
+      db-docker-init:
+        condition: service_completed_successfully
 
   web:
     build:
@@ -47,6 +51,8 @@ services:
   db-docker:
     image: yandex/clickhouse-server
     container_name: db-docker
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
     networks:
       - web
     ports:
@@ -59,23 +65,15 @@ services:
     image: yandex/clickhouse-server
     container_name: db-docker-init
     volumes:
-      - ./config/clickhouse:/var/clickhouse
+      - ./config/clickhouse:/var/clickhouse:ro
     depends_on:
       - db-docker
     networks:
       - web
-    entrypoint: [ '/bin/sh', '-c' ]
-    command: |
-      "
-      while ! clickhouse-client --host db-docker -q \"SHOW databases;\"; do
-          echo waiting for clickhouse up
-          sleep 1
-      done
-
-      clickhouse-client --host db-docker --queries-file /var/clickhouse/initdb.sql
-
-      tail -f /dev/null
-      "
+    entrypoint: ["/bin/sh", "/var/clickhouse/init.sh"]
 
 networks:
   web:
+
+volumes:
+  clickhouse-data:

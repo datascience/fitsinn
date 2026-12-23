@@ -26,38 +26,64 @@ like [FITS](https://projects.iq.harvard.edu/fits/).
 
 ## Installation
 
-### Deployment (Production)
+### Docker Compose
 
-To deploy FITSInn, use the Docker images provided and execute the following docker-compose command:
-
-```bash
-docker-compose -f docker-compose.yaml up --pull
-```
-
-> **Note**:
-> - Deployment to Docker Swarm or Kubernetes (K8S) is possible but not covered in this guide.
-
-
-### Upgrade (Production)
-
-To upgrade FITSInn, use the Docker images provided:
+For a new installation, run this command from the repository root. If you have existing
+collections, follow the [upgrade instructions](#upgrade) before starting the new version.
 
 ```bash
-docker-compose -f docker-compose.yaml down
-docker-compose -f docker-compose.yaml up --pull
+docker compose up -d --build
 ```
 
-> **Note**:
-> - The first command will remove all previously created containers. This will cause deletion of all ingested collections.
+Open [FITSInn](http://localhost:8080). The `db-docker-init` job exits with code 0
+once ClickHouse is ready and the schema is initialized. REST starts after this job succeeds.
 
+FITS 1.5 includes x86-64 MediaInfo libraries, so Docker needs amd64 emulation on ARM hosts.
+The FITS worker processes one file at a time to avoid concurrent initialization of FFIdent.
+Additional uploads wait in the queue.
 
+### Upgrade
+
+Both Compose files use the named volume `clickhouse-data` at `/var/lib/clickhouse`.
+Keep the same Compose project name so both configurations use the same data
+(normally `fitsinn_clickhouse-data`). Ordinary `docker compose down` preserves this
+volume. **`docker compose down -v` deletes it.** Keep a separate backup.
+
+#### One-time migration from an anonymous volume
+
+If upgrading from a version without a named volume, back up your collections and
+stop the old stack with `docker compose stop`. Keep the old container in place so
+the migration can find its data. Update the checkout, then run the following
+**before the first `up`**. For development, run
+`export COMPOSE_FILE=docker-compose.clickhouse.dev.yaml` before these steps.
+
+```bash
+sh utils/migrate-clickhouse.sh
+```
+
+The script mounts the source read-only, copies the stopped database into an empty
+named volume and compares the files. Allow space for a second copy. If the old
+container was removed, use `sh utils/migrate-clickhouse.sh OLD_VOLUME_NAME` with
+the verified original Docker volume name. If the copy fails, keep the old volume
+and resolve the problem before starting ClickHouse.
+
+#### Start the updated services
+
+After updating the checkout and completing any required migration, run
+
+```bash
+docker compose pull --ignore-buildable
+docker compose up -d --build
+```
+
+Verify your collections in the dashboard before removing any old volumes.
 
 ### Local Development Build
 
-To build the Docker images from scratch and start FITSInn locally:
+To build REST, FITS and the web client locally, run
 
 ```bash
-docker-compose -f docker-compose.dev.yaml up --build
+docker compose -f docker-compose.clickhouse.dev.yaml up --build
 ```
 
 ---

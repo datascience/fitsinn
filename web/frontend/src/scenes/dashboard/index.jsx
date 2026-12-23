@@ -2,7 +2,7 @@ import { Box, Button, Typography, useTheme } from "@mui/material";
 import Grid2 from "@mui/material/Unstable_Grid2";
 import { useSessionStorage } from "@uidotdev/usehooks";
 import React, { useEffect, useState } from "react";
-import { BACKEND_URL } from "../../AppConfig";
+import { BACKEND_URL, useDataset } from "../../AppConfig";
 import Header from "../../components/Header";
 import StatBox from "../../components/StatBox";
 import { tokens } from "../../theme";
@@ -14,31 +14,9 @@ const Dashboard = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
 
-  const [properties, setProperties] = useState([]);
-
-  const [filter, setFilter] = useSessionStorage("filterString", "");
-
-  const [dataset, setDataset] = useSessionStorage(
-      "dataset",
-      ""
-  );
-  const [globalStatistics, setGlobalStatistics] = useSessionStorage(
-    "globalStatistics",
-    [
-      {
-        totalSize: 10047,
-        avgSize: 3349,
-        minSize: 4,
-        maxSize: 10000,
-        conflictRate: 0.17,
-      },
-    ]
-  );
-
-  const [globalProperties, setGlobalProperties] = useSessionStorage(
-    "globalProperties",
-    []
-  );
+  const [filter] = useSessionStorage("filterString", "");
+  const { dataset, properties } = useDataset();
+  const [globalStatistics, setGlobalStatistics] = useState({});
   const [conflictResolution, setConflictResolution] = useSessionStorage(
     "conflictResolution",
     {
@@ -47,47 +25,23 @@ const Dashboard = () => {
     }
   );
 
-  const fetchGlobalProperties = async () => {
-    const response = await fetch(BACKEND_URL + "/properties?"  +
-        new URLSearchParams({
-          datasetName: "current",
-        }));
-    let data = await response.json();
-    let properties = data.map((prop) => prop.property);
-    setGlobalProperties(properties);
-  };
-
-
-  var myHeaders = new Headers();
-  myHeaders.append("Content-Type", "application/json");
-
-  const fetchStatistics = async () => {
-    var requestOptions = {
-      method: "POST",
-      headers: myHeaders,
-      redirect: "follow",
-    };
-    const response = await fetch(
-      BACKEND_URL +
-        "/statistics?" +
-        new URLSearchParams({
-          filter: filter,
-          datasetName: dataset
-        }),
-      requestOptions
-    );
-    const data = await response.json();
-    setGlobalStatistics(data);
-  };
-
-  const fetchData = async () => {
-    await fetchStatistics();
-    await fetchGlobalProperties();
-  };
-
   useEffect(() => {
-    console.log("loading the dashboard");
-    fetchData();
+    const controller = new AbortController();
+    const fetchStatistics = async () => {
+      const params = new URLSearchParams({ filter, datasetName: dataset });
+      const response = await fetch(BACKEND_URL + "/statistics?" + params, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("Failed to fetch statistics");
+      const data = await response.json();
+      if (!controller.signal.aborted) setGlobalStatistics(data);
+    };
+    fetchStatistics().catch(error => {
+      if (!controller.signal.aborted) console.error(error);
+    });
+    return () => controller.abort();
   }, [filter, dataset]);
 
   const handleClick = () => {
@@ -95,10 +49,10 @@ const Dashboard = () => {
     const fetchPost = async () => {
       var requestOptions = {
         method: "POST",
-        headers: myHeaders,
+        headers: { "Content-Type": "application/json" },
         redirect: "follow",
       };
-      const response = await fetch(
+      await fetch(
         BACKEND_URL + "/resolveconflicts?" +
           new URLSearchParams({
             datasetName: dataset
@@ -208,11 +162,9 @@ const Dashboard = () => {
         </Grid2>
       </Grid2>
       <Grid2 container spacing={1}>
-        {globalProperties.map((prop) => {
-          if (!uniqueProperties.includes(prop)) {
-            return <Histogram property={prop}></Histogram>
-          }
-        })}
+        {properties.filter(prop => !uniqueProperties.includes(prop)).map(prop => (
+          <Histogram key={prop} property={prop} />
+        ))}
       </Grid2>
     </Box>
   );

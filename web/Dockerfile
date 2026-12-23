@@ -1,17 +1,13 @@
-FROM node:14.5.0-stretch-slim  as build
-
-
-
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
-
-ENV PATH /app/node_modules/.bin:$PATH
 COPY ./frontend/package.json ./
 COPY ./frontend/package-lock.json ./
 
-RUN npm ci
-RUN npm install react-scripts@3.4.1 -g
+RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
-COPY ./frontend ./
+COPY ./frontend/.env ./
+COPY ./frontend/public ./public
+COPY ./frontend/src ./src
 RUN npm run build
 
 

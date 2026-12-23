@@ -26,38 +26,39 @@ like [FITS](https://projects.iq.harvard.edu/fits/).
 
 ## Installation
 
-### Deployment (Production)
+### Docker Compose
 
-To deploy FITSInn, use the Docker images provided and execute the following docker-compose command:
-
-```bash
-docker-compose -f docker-compose.yaml up --pull
-```
-
-> **Note**:
-> - Deployment to Docker Swarm or Kubernetes (K8S) is possible but not covered in this guide.
-
-
-### Upgrade (Production)
-
-To upgrade FITSInn, use the Docker images provided:
+Run this command from the repository root to build the web client and start the services.
 
 ```bash
-docker-compose -f docker-compose.yaml down
-docker-compose -f docker-compose.yaml up --pull
+docker compose up -d --build
 ```
 
-> **Note**:
-> - The first command will remove all previously created containers. This will cause deletion of all ingested collections.
+Open [FITSInn](http://localhost:8080). The `db-docker-init` job exits with code 0
+once ClickHouse is ready and the schema is initialized. REST starts after this job succeeds.
 
+FITS 1.5 includes x86-64 MediaInfo libraries, so Docker needs amd64 emulation on ARM hosts.
+The FITS worker processes one file at a time to avoid concurrent initialization of FFIdent.
+Additional uploads wait in the queue.
 
+### Upgrade
+
+Back up any collections you want to keep. After updating the checkout, run
+
+```bash
+docker compose pull --ignore-buildable
+docker compose up -d --build
+```
+
+Use `docker compose stop` to stop the app. Running `docker compose down` detaches the
+anonymous ClickHouse volume, so a subsequent start will use a fresh database.
 
 ### Local Development Build
 
-To build the Docker images from scratch and start FITSInn locally:
+To build REST, FITS and the web client locally, run
 
 ```bash
-docker-compose -f docker-compose.dev.yaml up --build
+docker compose -f docker-compose.clickhouse.dev.yaml up --build
 ```
 
 ---

@@ -1,6 +1,7 @@
 import {Box, useTheme} from "@mui/material";
 import {tokens} from "../theme";
-import React, {useEffect, useState} from "react";
+import React from "react";
+import {useDataset} from "../AppConfig";
 import {QueryBuilderMaterial} from "@react-querybuilder/material";
 import {formatQuery, parseCEL, QueryBuilder} from "react-querybuilder";
 import "react-querybuilder/dist/query-builder.css";
@@ -15,53 +16,20 @@ const operators = [
   { name: ">=", label: ">=" },
 ];
 
-var properties = [
-  { name: "FORMAT", label: "FORMAT" },
-  { name: "FORMAT_VERSION", label: "FORMAT_VERSION" },
-  { name: "MIMETYPE", label: "MIMETYPE" },
-  { name: "FILENAME", label: "FILENAME" },
-  { name: "AUTHOR", label: "AUTHOR" },
-  { name: "EXTERNALIDENTIFIER", label: "EXTERNALIDENTIFIER" },
-  { name: "SIZE", label: "SIZE" },
-  { name: "MD5CHECKSUM", label: "MD5CHECKSUM" },
-  { name: "FSLASTMODIFIED", label: "FSLASTMODIFIED", inputType: "date" },
-  { name: "FILEPATH", label: "FILEPATH" },
-  { name: "CREATED", label: "CREATED", inputType: "date" },
-  { name: "CREATINGAPPLICATIONNAME", label: "CREATINGAPPLICATIONNAME" },
-];
-
 export const dateProperties = ["FSLASTMODIFIED", "CREATED", "LASTMODIFIED"];
 export const uniqueProperties = ["FILENAME", "FILEPATH", "MD5CHECKSUM", "TITLE", "MESSAGE"];
 const Filter = () => {
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
 
-  var myHeaders = new Headers();
-  myHeaders.append("Content-Type", "application/json");
-
   const [filterString, setFilterString] = useSessionStorage("filterString", "");
-  const [globalProperties, setGlobalProperties] = useSessionStorage(
-    "globalProperties",
-    []
-  );
-
-  const [filter, setFilter] = useState(
-    filterString ? parseCEL(filterString) : ""
-  );
-
-  useEffect(() => {
-    properties = globalProperties.map((prop) => {
-      if (dateProperties.includes(prop)) {
-        return { name: prop, label: prop, inputType: "date" };
-      } else {
-        return { name: prop, label: prop };
-      }
-    });
-    console.log("updating filter component state");
-  }, [globalProperties]);
+  const { properties } = useDataset();
+  const fields = properties.map(name => ({
+    name, label: name, ...(dateProperties.includes(name) && { inputType: "date" }),
+  }));
 
   const updateFilter = (q) => {
-    if (q == "") {
+    if (q === "") {
       return;
     }
     let stringQuery = formatQuery(q, "cel");
@@ -71,7 +39,6 @@ const Filter = () => {
     } else {
       setFilterString(stringQuery);
     }
-    setFilter(q);
   };
 
   return (
@@ -105,7 +72,7 @@ const Filter = () => {
       >
         <QueryBuilderMaterial style={{ color: "green", ".rqb-spacing": 0.5 }}>
           <QueryBuilder
-            fields={properties}
+            fields={fields}
             operators={operators}
             query={filterString ? parseCEL(filterString) : ""}
             onQueryChange={updateFilter}

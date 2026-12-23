@@ -2,11 +2,12 @@ import React, { useState, useEffect } from "react";
 import { Box } from "@mui/material";
 import Header from "../../components/Header";
 import { propertyValues as data } from "../../data/procontentData";
-import { BACKEND_URL } from "../../AppConfig";
+import { BACKEND_URL, useDataset } from "../../AppConfig";
 import TreeMap from "../../components/TreeMap";
 import { useSessionStorage } from "@uidotdev/usehooks";
 
 const Treemap = () => {
+  const { dataset } = useDataset();
   const [filter, setFilter] = useSessionStorage("filterString", "");
   const [data, setData] = useState({});
   useEffect(() => {
@@ -30,6 +31,7 @@ const Treemap = () => {
             "/samplinginfo?" +
             new URLSearchParams({
               properties: ["FORMAT", "MIMETYPE"],
+              datasetName: dataset,
               algorithm: "SELECTIVE_FEATURE_DISTRIBUTION",
               filter: filter,
             }),
@@ -56,7 +58,7 @@ const Treemap = () => {
       }
     };
     fetchPost();
-  }, [filter]);
+  }, [filter, dataset]);
 
   return (
     <Box m="20px">

@@ -18,6 +18,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.HexFormat;
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Collectors;
 
 
@@ -113,22 +115,33 @@ public class CharacterisationResultClickhouseRepository {
     }
 
 
+    // Existing datasets only acquire the effective view when their first decision is applied.
+    String resultsTable(String dataset) {
+        if (dataset == null || !dataset.matches("[a-zA-Z_][a-zA-Z_0-9]*"))
+            throw new IllegalArgumentException("Invalid dataset name.");
+        String view = dataset + ".effective_characterisationresult";
+        return Boolean.TRUE.equals(template.queryForObject("EXISTS TABLE " + view, Boolean.class))
+                ? view : dataset + ".characterisationresult";
+    }
+
     public String convert(FilterCriteria<CharacterisationResult> filter, String datasetName) {
         if (filter instanceof SingleFilterCriteria) {
             Property property = ((SingleFilterCriteria) filter).getSearchKey();
             String operator = ((SingleFilterCriteria) filter).getOperation().getValue();
-            String value = ((SingleFilterCriteria) filter).getSearchValue();
+            String raw = ((SingleFilterCriteria) filter).getSearchValue();
+            // The filter is embedded in several outer queries. Encode its literal safely.
+            String value = "unhex('" + HexFormat.of().formatHex(raw.getBytes(StandardCharsets.UTF_8)) + "')";
             String result;
             switch (property.getValueType()) {
                 case TIMESTAMP:
-                    if (!value.equals("CONFLICT")) {
-                        result = String.format("select file_path from %s.characterisationresult where property = '%s' and cast(property_value as DATETIME) %s cast('%s' as DATE)", datasetName, property, operator, value);
+                    if (!raw.equals("CONFLICT")) {
+                        result = String.format("select file_path from %s where property = '%s' and cast(property_value as DATETIME) %s cast(%s as DATE)", resultsTable(datasetName), property, operator, value);
                     } else {
-                        result = String.format("select file_path from %s.characterisationresultaggregated where property = '%s' and property_value %s '%s'", datasetName, property, operator, value);
+                        result = String.format("select file_path from %s.characterisationresultaggregated where property = '%s' and property_value %s %s", datasetName, property, operator, value);
                     }
                     break;
                 default:
-                    result = String.format("select file_path from %s.characterisationresultaggregated where property = '%s' and property_value %s '%s'", datasetName, property, operator, value);
+                    result = String.format("select file_path from %s.characterisationresultaggregated where property = '%s' and property_value %s %s", datasetName, property, operator, value);
             }
             return result;
         } else if (filter instanceof AndFilterCriteria) {
@@ -186,8 +199,8 @@ public class CharacterisationResultClickhouseRepository {
 
         String sql = String.format(
                 "select file_path,property, source, property_value, value_type " +
-                        "from %s.characterisationresult " +
-                        "%s", datasetName, subquery);
+                        "from %s " +
+                        "%s", resultsTable(datasetName), subquery);
 
         List<CharacterisationResult> result = template.query(sql, (rs, rowNum) -> {
             CharacterisationResult item = new CharacterisationResult();
@@ -230,8 +243,7 @@ public class CharacterisationResultClickhouseRepository {
     public List<CharacterisationResult> getCharacterisationResultsByFilepath(String filePath, String datasetName) {
         String sql = String.format(
                 "select file_path, property, source, property_value, value_type " +
-                        "from %s.characterisationresult " +
-                        "where file_path='%s' ", datasetName, filePath);
+                        "from %s where file_path = ?", resultsTable(datasetName));
 
         List<CharacterisationResult> result = template.query(sql, (rs, rowNum) -> {
             CharacterisationResult item = new CharacterisationResult();
@@ -241,7 +253,7 @@ public class CharacterisationResultClickhouseRepository {
             item.setValue(rs.getString(4));
             item.setValueType(ValueType.valueOf(rs.getString(5)));
             return item;
-        });
+        }, filePath);
         return result;
     }
 

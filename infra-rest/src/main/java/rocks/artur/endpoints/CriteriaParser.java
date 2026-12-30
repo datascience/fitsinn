@@ -61,6 +61,7 @@ public class CriteriaParser {
                 .replace("(", " ( ")
                 .replace(")", " ) ")
                 .replace(" == ", "=")
+                .replace(" != ", "!=")
                 .replace(" < ", "<")
                 .replace(" > ", ">")
                 .replace(" <= ", "<=")
@@ -72,7 +73,8 @@ public class CriteriaParser {
         Deque<String> stack = new LinkedList<>();
 
         String[] split = stringWithoutQuotes.split("\\s+");
-        Arrays.stream(split).forEach(token -> {
+        for (String token : split) {
+            if (token.isBlank()) continue;
             if (operations.containsKey(token)) {
                 while (!stack.isEmpty() && isHigherPrecedence(token, stack.peek())) {
                     output.push(stack.pop().equalsIgnoreCase(SearchOperation.OR_OPERATOR) ? SearchOperation.OR_OPERATOR : SearchOperation.AND_OPERATOR);
@@ -87,22 +89,16 @@ public class CriteriaParser {
                 stack.pop();
             } else {
                 Matcher matcher = Regex.matcher(token);
-                while (matcher.find()) {
-                    String key = matcher.group(1);
-                    String operation = matcher.group(2);
-                    String value = matcher.group(4);
-                    if (value.startsWith("'") && value.endsWith("'")) {
-                        value = value.substring(1,value.length());
-                    }
-                    if (quotes.containsKey(value)){
-                        value = quotes.get(value);
-                    }
-                    output.push(new SingleFilterCriteria(Property.valueOf(key.toUpperCase()), SearchOperation.getSimpleOperation(operation), value));
+                if (!matcher.matches()) {
+                    throw new ParseException("Invalid filter condition", 0);
                 }
+                String key = matcher.group(1);
+                String operation = matcher.group(2);
+                String value = matcher.group(4);
+                output.push(new SingleFilterCriteria(Property.valueOf(key.toUpperCase()),
+                        SearchOperation.getSimpleOperation(operation), quotes.getOrDefault(value, value)));
             }
-
-
-        });
+        }
 
         while (!stack.isEmpty()) {
             output.push(stack.pop());
@@ -133,7 +129,7 @@ public class CriteriaParser {
 
         }
 
-        if (null == specStack || specStack.isEmpty()) {
+        if (specStack.size() != 1) {
             throw new ParseException("The filter string is incorrect", 0);
         }
         FilterCriteria pop = specStack.pop();
@@ -162,7 +158,7 @@ public class CriteriaParser {
             String tokenKey="quote__"+index++;
             tokens.put(tokenKey, group1);
             String regexPattern = String.format("%s%s%s",quoteSign, group1, quoteSign);
-            searchString = searchString.replaceAll(regexPattern, String.format("%s%s%s",quoteSign, tokenKey, quoteSign));
+            searchString = searchString.replace(regexPattern, String.format("%s%s%s",quoteSign, tokenKey, quoteSign));
             //searchString = searchString.replace(group1,tokenKey); // Don't use this, as it replaces all matching strings.
         }
         return searchString;

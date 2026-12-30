@@ -19,7 +19,7 @@ like [FITS](https://projects.iq.harvard.edu/fits/).
     - Property value aggregations,
     - Distribution visualizations,
     - Sampling options.
-- **Conflict Management**: Resolve metadata conflicts effortlessly.
+- **Conflict Management**: Compare tool reports and resolve matching conflicts with reusable rules.
 - **Automation Support**: Comes with a REST API to integrate into your workflows.
 
 ---
@@ -87,6 +87,42 @@ docker compose -f docker-compose.clickhouse.dev.yaml up --build
 ```
 
 ---
+
+### Review metadata conflicts
+
+Use **Dashboard → Review** or **Conflicts** in the sidebar. Each group represents one
+property with the same set of tool names and reported values across the listed number
+of files. You can also start from a highlighted property in **Object Details**.
+
+1. Choose a value to keep. Every tool reporting that value stays visible.
+2. Optionally select other properties from the example file. A file must match every
+   selected property exactly, including all of its tools and values.
+3. **Preview changes** shows the dataset, active filter, matching file and conflict
+   counts, and up to five example paths. **Apply changes** affects all matches,
+   including when you start from one file.
+4. To reuse a decision, select **Save rule**. In **Saved rules**, you can inspect,
+   select and preview up to 25 rules together. The current filter applies at execution
+   time. Rules that choose different values for the same file and property cannot run
+   together.
+
+For example, if Droid reports Markdown and Jhove reports plain text, choosing Markdown
+keeps Droid's report. A file where Tika also reported a value requires a separate rule.
+
+This workflow uses the ClickHouse profile in both Compose files. To run local changes,
+use the local development build above. The first save creates a dataset-specific
+`conflict_rules` table if needed. Applying a rule adds excluded reports to
+`conflict_exclusions` and uses an effective view for file details and aggregations.
+The original `characterisationresult` rows remain intact. Deleting a saved rule
+does not undo decisions. An identical report reimported under the same file path
+remains excluded. The older automatic `POST /resolveconflicts` operation still
+modifies raw data and runs separately.
+
+To run the ClickHouse integration test, provide a disposable local ClickHouse server
+with the default user and an empty password. The test creates and removes its own database.
+
+```bash
+FITSINN_TEST_CLICKHOUSE_URL=jdbc:clickhouse://localhost:8123/default ./mvnw -pl infra-persistence -am test
+```
 
 ### Uploading Files to FITSInn
 

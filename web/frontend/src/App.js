@@ -4,6 +4,7 @@ import Topbar from "./scenes/global/Topbar";
 import React from "react";
 import Sidebar from "./scenes/global/Sidebar";
 
+import Conflicts from "./scenes/conflicts";
 import Dashboard from "./scenes/dashboard";
 import { Routes, Route } from "react-router-dom";
 import Objects from "./scenes/objects";
@@ -36,6 +37,7 @@ function App() {
               <Topbar />
               <Routes>
                 <Route path="/" element={<Dashboard />} />
+                <Route path="/conflicts" element={<Conflicts />} />
                 <Route path="/objects" element={<Objects />} />
                 <Route path="/invoices" element={<Invoices />} />
                 <Route path="/objectdetails" element={<ObjectDetails />} />

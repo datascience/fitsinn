@@ -60,11 +60,26 @@ function OpenConflicts({ patterns, filter, page, setPage, onChange }) {
                 <Typography fontWeight="bold">{property}</Typography>
                 <Chip size="small" label={countLabel(count, "file")} />
               </Stack>
-              <Typography noWrap color="text.secondary" mt={1}>
-                {byValue(reports)
-                  .map(([v]) => displayValue(v))
-                  .join(" / ")}
-              </Typography>
+              <Stack direction="row" flexWrap="wrap" alignItems="flex-start" gap={0.75} mt={1}>
+                {byValue(reports).map(([value]) => (
+                  <Typography
+                    key={value}
+                    component="span"
+                    sx={{
+                      px: 1,
+                      py: 0.25,
+                      border: 1,
+                      borderColor: "action.disabled",
+                      borderRadius: 1,
+                      bgcolor: "background.default",
+                      overflowWrap: "anywhere",
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    {displayValue(value)}
+                  </Typography>
+                ))}
+              </Stack>
             </ListItemButton>
           ))}
         </Stack>

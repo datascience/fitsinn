@@ -10,7 +10,8 @@ public record ConflictRule(String name, String description, Property property, S
                            Map<Property, Set<Report>> conditions) {
     public record Report(String source, String value) {
         public Report {
-            if (source == null || source.isBlank() || value == null)
+            // FITS can omit the tool name. Keep the raw source for exact matches and exclusions.
+            if (source == null || value == null)
                 throw new IllegalArgumentException("A report needs a source and value.");
         }
     }

@@ -39,4 +39,5 @@ export function byValue(reports) {
 }
 
 export const displayValue = (value) => (value === "" ? "(empty value)" : value);
+export const displaySource = (source) => (source?.trim() ? source : "Unknown source");
 export const countLabel = (n, label) => n.toLocaleString() + " " + label + (n === 1 ? "" : "s");

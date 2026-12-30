@@ -19,7 +19,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useDataset } from "../../AppConfig";
-import { byValue, displayValue, groupReports, request } from "./api";
+import { byValue, displaySource, displayValue, groupReports, request } from "./api";
 import Preview from "./Preview";
 
 export function Conditions({ conditions }) {
@@ -28,7 +28,7 @@ export function Conditions({ conditions }) {
       <Typography fontWeight="bold">{property}</Typography>
       {byValue(reports).map(([value, sources]) => (
         <Typography key={value}>
-          {displayValue(value)} · {sources.join(", ")}
+          {displayValue(value)} · {sources.map(displaySource).join(", ")}
         </Typography>
       ))}
     </Box>
@@ -123,7 +123,7 @@ export default function RuleEditor({ pattern, filter, onSaved, onApplied }) {
                 </Typography>
                 <Stack direction="row" flexWrap="wrap" gap={0.75} mt={0.75}>
                   {sources.map((source) => (
-                    <Chip key={source} size="small" label={source} />
+                    <Chip key={source} size="small" label={displaySource(source)} />
                   ))}
                 </Stack>
               </Box>

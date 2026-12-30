@@ -30,14 +30,15 @@ class ConflictRulesTest {
             repository.createDb(dataset);
             db.execute("""
                     INSERT INTO %s.characterisationresult VALUES
-                    ('a','FORMAT','A','Text','STRING'),('a','FORMAT','B','Text','STRING'),('a','FORMAT','C','Other','STRING'),
-                    ('b','FORMAT','A','Text','STRING'),('b','FORMAT','B','Text','STRING'),('b','FORMAT','C','Other','STRING'),
-                    ('c','FORMAT','A','Text','STRING'),('c','FORMAT','B','Text','STRING'),('c','FORMAT','C','Other','STRING'),
+                    ('a','FORMAT','A','Text','STRING'),('a','FORMAT','B','Text','STRING'),('a','FORMAT','','Other','STRING'),
+                    ('b','FORMAT','A','Text','STRING'),('b','FORMAT','B','Text','STRING'),('b','FORMAT','','Other','STRING'),
+                    ('c','FORMAT','A','Text','STRING'),('c','FORMAT','B','Text','STRING'),('c','FORMAT','','Other','STRING'),
                     ('c','FORMAT','D','Other','STRING'),('a','SIZE','FITS','900','INTEGER'),('b','SIZE','FITS','800','INTEGER')
                     """.formatted(dataset));
             var pattern = service.overview(dataset, null, FORMAT, 0).get(0);
             assertEquals(2, pattern.count());
             var target = Set.copyOf(pattern.reports());
+            assertTrue(target.contains(new Report("", "Other")));
             var all = new ConflictRule("Text", "", FORMAT, "Text", Map.of(FORMAT, target));
             var opposite = new ConflictRule("Other", "", FORMAT, "Other", Map.of(FORMAT, target));
             var narrow = new ConflictRule("Small", "", FORMAT, "Text",

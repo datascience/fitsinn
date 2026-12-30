@@ -3,7 +3,7 @@ import Header from "../../components/Header";
 import Table from "../../components/Table";
 import React, { useEffect, useState } from "react";
 import RuleEditor from "../conflicts/RuleEditor";
-import { byValue, groupReports, request } from "../conflicts/api";
+import { byValue, displaySource, groupReports, request } from "../conflicts/api";
 import { useDataset } from "../../AppConfig";
 import { useSessionStorage } from "@uidotdev/usehooks";
 
@@ -73,6 +73,7 @@ const ObjectDetails = () => {
     {
       field: "source",
       headerName: "Source Tool",
+      renderCell: ({ value }) => displaySource(value),
       cellClassName: "name-column--cell",
       flex: 1,
     },

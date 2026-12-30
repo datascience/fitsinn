@@ -13,6 +13,14 @@ class ConflictRuleTest {
     private final Set<Report> reports = Set.of(new Report("Droid", "Markdown"), new Report("Jhove", "Text"));
 
     @Test
+    void preservesBlankSourcesButRequiresBothFields() {
+        assertEquals("", new Report("", "Text").source());
+        assertEquals("  ", new Report("  ", "Text").source());
+        assertThrows(IllegalArgumentException.class, () -> new Report(null, "Text"));
+        assertThrows(IllegalArgumentException.class, () -> new Report("Droid", null));
+    }
+
+    @Test
     void requiresAnActualDisagreementOnTheTargetAndAnExistingWinner() {
         assertThrows(IllegalArgumentException.class, () -> new ConflictRule("", "", FORMAT, "PDF", Map.of(FORMAT, reports)));
         assertThrows(IllegalArgumentException.class, () -> new ConflictRule("", "", FORMAT, "Text", Map.of(MIMETYPE, reports)));

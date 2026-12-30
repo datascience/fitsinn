@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import Conflicts from "./index";
 
 jest.mock("../../AppConfig", () => ({
@@ -41,6 +41,33 @@ beforeEach(() => {
 
 afterEach(() => {
   global.fetch = originalFetch;
+});
+
+test("shows each distinct MIME type separately in the conflict list", async () => {
+  const mimeReports = [
+    { source: "Droid", value: "image/x-nikon-nef" },
+    { source: "Jhove", value: "image/tiff" },
+    { source: "Tika", value: "image/tiff" },
+  ];
+  responses["/conflicts"] = [{ ...pattern, property: "MIMETYPE", reports: mimeReports }];
+  render(<Conflicts />);
+  await screen.findByRole("checkbox", { name: /SIZE/ });
+  const card = within(screen.getByRole("button", { name: /MIMETYPE/ }));
+  expect(card.getByText("image/x-nikon-nef")).toBeTruthy();
+  expect(card.getByText("image/tiff")).toBeTruthy();
+});
+
+test("labels blank sources without changing the reports sent for matching", async () => {
+  const target = [{ source: "", value: "Markdown" }, reports[1]];
+  const extra = { source: "  ", value: "900" };
+  responses["/conflicts"] = [{ ...pattern, reports: target }];
+  responses["/object"] = [{ ...extra, property: "SIZE" }];
+  render(<Conflicts />);
+  fireEvent.click(await screen.findByRole("radio", { name: /Markdown Unknown source/ }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: /SIZE.*Unknown source/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Preview changes/i }));
+  await screen.findByText("1 conflict across 1 file");
+  expect(calls.at(-1).body[0].conditions).toEqual({ FORMAT: target, SIZE: [extra] });
 });
 
 test("reviews all agreeing tools, includes extra conditions and requires confirmation", async () => {

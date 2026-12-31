@@ -8,7 +8,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import rocks.artur.api_impl.filter.FilterOperation;
 import rocks.artur.api_impl.filter.SingleFilterCriteria;
 import rocks.artur.domain.ConflictRule;
-import rocks.artur.domain.ConflictRule.Report;
+import rocks.artur.domain.ConflictRule.SourceValue;
 
 import java.util.List;
 import java.util.Map;
@@ -18,9 +18,25 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static rocks.artur.domain.Property.*;
 
-@EnabledIfEnvironmentVariable(named = "FITSINN_TEST_CLICKHOUSE_URL", matches = ".+")
 class ConflictRulesTest {
     @Test
+    void sourceValuesKeepTheSavedRuleAndOverviewJsonFormats() throws Exception {
+        var json = new ObjectMapper();
+        var rule = json.readValue("""
+                {"name":"Keep text","description":"","property":"FORMAT","keep":"Text",
+                 "conditions":{"FORMAT":[{"source":"","value":"Text"},{"source":"Droid","value":"Other"}]}}
+                """, ConflictRule.class);
+        var pairs = List.of(new SourceValue("", "Text"), new SourceValue("Droid", "Other"));
+        assertEquals(Set.copyOf(pairs), rule.conditions().get(FORMAT));
+
+        var pattern = new ConflictRule.Pattern(FORMAT, pairs, 1, "example");
+        assertEquals(json.readTree("""
+                [{"source":"","value":"Text"},{"source":"Droid","value":"Other"}]
+                """), json.valueToTree(pattern).get("reports"));
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "FITSINN_TEST_CLICKHOUSE_URL", matches = ".+")
     void applyOnlyExactMatchesAndPreserveTheOriginalEvidence() {
         var db = new JdbcTemplate(new DriverManagerDataSource(System.getenv("FITSINN_TEST_CLICKHOUSE_URL"), "default", ""));
         var repository = new CharacterisationResultClickhouseRepository(db);
@@ -38,11 +54,11 @@ class ConflictRulesTest {
             var pattern = service.overview(dataset, null, FORMAT, 0).get(0);
             assertEquals(2, pattern.count());
             var target = Set.copyOf(pattern.reports());
-            assertTrue(target.contains(new Report("", "Other")));
+            assertTrue(target.contains(new SourceValue("", "Other")));
             var all = new ConflictRule("Text", "", FORMAT, "Text", Map.of(FORMAT, target));
             var opposite = new ConflictRule("Other", "", FORMAT, "Other", Map.of(FORMAT, target));
             var narrow = new ConflictRule("Small", "", FORMAT, "Text",
-                    Map.of(FORMAT, target, SIZE, Set.of(new Report("FITS", "900"))));
+                    Map.of(FORMAT, target, SIZE, Set.of(new SourceValue("FITS", "900"))));
             var saved = service.save(dataset, narrow);
             assertEquals(List.of(saved), service.list(dataset));
             assertThrows(IllegalArgumentException.class, () -> service.save(dataset, narrow));

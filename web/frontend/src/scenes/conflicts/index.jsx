@@ -31,7 +31,7 @@ function OpenConflicts({ patterns, filter, page, setPage, onChange }) {
     <Box display="grid" gridTemplateColumns={{ xs: "1fr", md: "minmax(240px, 2fr) minmax(0, 3fr)" }} gap={3}>
       <Box minWidth={0}>
         <Typography color="text.secondary" mb={1}>
-          Identical reports grouped by property
+          Conflicts grouped by property, source and value
         </Typography>
         <Stack spacing={1} sx={{ maxHeight: { xs: 250, md: "60vh" }, overflow: "auto" }}>
           {patterns.map(({ property, reports, count }, i) => (

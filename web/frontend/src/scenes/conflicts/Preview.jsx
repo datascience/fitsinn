@@ -83,8 +83,8 @@ export default function Preview({ filter, rules, onClose, onApplied }) {
                     ))}
                   </Box>
                   <Alert severity="info">
-                    Only the chosen values will appear in file details and statistics. Original tool reports
-                    stay in storage. Deleting a rule won’t undo this change.
+                    Only the chosen values will appear in file details and statistics. FITSInn keeps the
+                    original characterisation results. Deleting a rule won’t undo this change.
                   </Alert>
                 </>
               ) : (

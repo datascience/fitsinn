@@ -19,7 +19,7 @@ like [FITS](https://projects.iq.harvard.edu/fits/).
     - Property value aggregations,
     - Distribution visualizations,
     - Sampling options.
-- **Conflict Management**: Compare tool reports and resolve matching conflicts with reusable rules.
+- **Conflict Management**: Compare characterisation results and resolve matching conflicts with reusable rules.
 - **Automation Support**: Comes with a REST API to integrate into your workflows.
 
 ---
@@ -106,14 +106,15 @@ of files. You can also start from a highlighted property in **Object Details**.
    together.
 
 For example, if Droid reports Markdown and Jhove reports plain text, choosing Markdown
-keeps Droid's report. A file where Tika also reported a value requires a separate rule.
+keeps Droid's result. A file where Tika also reported a value requires a separate rule.
 
 This workflow uses the ClickHouse profile in both Compose files. To run local changes,
-use the local development build above. The first save creates a dataset-specific
-`conflict_rules` table if needed. Applying a rule adds excluded reports to
-`conflict_exclusions` and uses an effective view for file details and aggregations.
+use the local development build above. Listing, saving or deleting rules creates
+the dataset's `conflict_rules` table if needed. Applying a rule records excluded
+source-value pairs for each file and property in `conflict_exclusions`. File details
+and aggregations then use a view that takes these exclusions into account.
 The original `characterisationresult` rows remain intact. Deleting a saved rule
-does not undo decisions. An identical report reimported under the same file path
+does not undo decisions. An identical result reimported under the same file path
 remains excluded. The older automatic `POST /resolveconflicts` operation still
 modifies raw data and runs separately.
 

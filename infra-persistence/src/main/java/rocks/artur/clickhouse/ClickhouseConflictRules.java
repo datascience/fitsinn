@@ -46,15 +46,15 @@ public class ClickhouseConflictRules implements ConflictRules {
     private static final String SIGNATURE =
             "arrayStringConcat(arraySort(groupUniqArray(concat(hex(source), ':', hex(property_value)))), ',')";
 
-    private static String signature(Set<Report> reports) {
-        return reports.stream().map(r -> hex(r.source()) + ":" + hex(r.value()))
+    private static String signature(Set<SourceValue> pairs) {
+        return pairs.stream().map(pair -> hex(pair.source()) + ":" + hex(pair.value()))
                 .sorted().collect(Collectors.joining(","));
     }
 
-    private static List<Report> reports(String signature) {
+    private static List<SourceValue> sourceValues(String signature) {
         return Arrays.stream(signature.split(",")).map(pair -> {
             String[] parts = pair.split(":", -1);
-            return new Report(decode(parts[0]), decode(parts[1]));
+            return new SourceValue(decode(parts[0]), decode(parts[1]));
         }).toList();
     }
 
@@ -76,7 +76,7 @@ public class ClickhouseConflictRules implements ConflictRules {
                 LIMIT 25 OFFSET %d
                 """.formatted(SIGNATURE, repository.resultsTable(dataset), scope(dataset, filter),
                 property == null ? "" : "AND property = '" + property.name() + "'", offset);
-        return db.query(sql, (rs, i) -> new Pattern(Property.valueOf(rs.getString(1)), reports(rs.getString(2)),
+        return db.query(sql, (rs, i) -> new Pattern(Property.valueOf(rs.getString(1)), sourceValues(rs.getString(2)),
                 rs.getLong(3), rs.getString(4)));
     }
 
@@ -126,8 +126,8 @@ public class ClickhouseConflictRules implements ConflictRules {
         String table = repository.resultsTable(dataset);
         String scope = scope(dataset, filter);
         String queries = rules.stream().map(rule -> {
-            Set<Report> rejected = rule.conditions().get(rule.property()).stream()
-                    .filter(report -> !report.value().equals(rule.keep())).collect(Collectors.toSet());
+            Set<SourceValue> rejected = rule.conditions().get(rule.property()).stream()
+                    .filter(pair -> !pair.value().equals(rule.keep())).collect(Collectors.toSet());
             String properties = rule.conditions().keySet().stream()
                     .map(p -> "'" + p.name() + "'").collect(Collectors.joining(","));
             String tests = rule.conditions().entrySet().stream().map(entry ->
@@ -191,7 +191,7 @@ public class ClickhouseConflictRules implements ConflictRules {
         }
     }
 
-    // Keep the original reports intact. Only recompute aggregates for properties with exclusions.
+    // Keep the original characterisation results intact. Only recompute aggregates for properties with exclusions.
     private void ensureViews(String dataset) {
         db.execute("""
                 CREATE TABLE IF NOT EXISTS %s.conflict_exclusions

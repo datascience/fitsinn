@@ -17,7 +17,7 @@ const UploadForm = () => {
     <Box m="20px">
       <Header
         title="Add Your Data"
-        subtitle="Here you can upload you collection"
+        subtitle="Choose a target dataset, then add your files."
       ></Header>
 
       <Box marginBottom="20px" display="flex" justifyContent="left">

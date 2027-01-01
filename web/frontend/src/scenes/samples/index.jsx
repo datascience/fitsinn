@@ -90,7 +90,7 @@ const Samples = () => {
     <Box m="20px">
       <Header
         title="Samples"
-        subtitle="The result of the selected sampling algorithm"
+        subtitle="One file per combination of format, MIME type and format version."
       ></Header>
       <Box height="75vh">
         <Table

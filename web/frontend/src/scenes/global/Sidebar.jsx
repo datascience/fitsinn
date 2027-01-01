@@ -7,9 +7,10 @@ import {
   SidebarContent,
 } from "react-pro-sidebar";
 import { Box, IconButton, Typography, useTheme } from "@mui/material";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import "react-pro-sidebar/dist/css/styles.css";
 import { ColorModeContext, tokens } from "../../theme";
+import RuleOutlinedIcon from "@mui/icons-material/RuleOutlined";
 import ManageSearchOutlinedIcon from "@mui/icons-material/ManageSearchOutlined";
 import MenuOutlinedIcon from "@mui/icons-material/MenuOutlined";
 import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
@@ -21,16 +22,16 @@ import LightModeOutlinedIcon from "@mui/icons-material/LightModeOutlined";
 import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
 import { useSessionStorage } from "@uidotdev/usehooks";
 
-const Item = ({ title, to, icon, selected, setSelected }) => {
+const Item = ({ title, to, icon }) => {
+  const { pathname } = useLocation();
   const theme = useTheme();
   const colors = tokens(theme.palette.mode);
   return (
     <MenuItem
-      active={selected === title}
+      active={pathname === to}
       style={{
         color: colors.grey[100],
       }}
-      onClick={() => setSelected(title)}
       icon={icon}
     >
       <Typography>{title}</Typography>
@@ -47,11 +48,6 @@ const Sidebar = () => {
   const [isCollapsed, setIsCollapsed] = useSessionStorage(
     "isDashboardCollapsed",
     false
-  );
-
-  const [selected, setSelected] = useSessionStorage(
-    "selectedPage",
-    "Dashboard"
   );
 
   return (
@@ -137,40 +133,36 @@ const Sidebar = () => {
                 title="Dashboard"
                 to="/"
                 icon={<DashboardOutlinedIcon />}
-                selected={selected}
-                setSelected={setSelected}
               />
 
               <Item
                 title="Digital Objects"
                 to="/objects"
                 icon={<FormatListBulletedOutlinedIcon />}
-                selected={selected}
-                setSelected={setSelected}
+              />
+
+              <Item
+                title="Conflicts"
+                to="/conflicts"
+                icon={<RuleOutlinedIcon />}
               />
 
               <Item
                 title="Samples"
                 to="/samples"
                 icon={<ManageSearchOutlinedIcon />}
-                selected={selected}
-                setSelected={setSelected}
               />
 
               <Item
                 title="Upload Data"
                 to="/upload"
                 icon={<FileUploadOutlinedIcon />}
-                selected={selected}
-                setSelected={setSelected}
               />
 
               <Item
                 title="Help"
                 to="/faq"
                 icon={<QuizOutlinedIcon />}
-                selected={selected}
-                setSelected={setSelected}
               />
             </Box>
           </SidebarContent>

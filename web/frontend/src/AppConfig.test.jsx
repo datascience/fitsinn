@@ -7,7 +7,7 @@ import Topbar from "./scenes/global/Topbar";
 jest.mock("./components/Filter", () => () => null);
 jest.mock("@uidotdev/usehooks", () => ({
   useSessionStorage: (key, initial) =>
-    require("react").useState(() => JSON.parse(sessionStorage.getItem(key)) ?? initial),
+    require("react").useState(() => JSON.parse(global.sessionStorage.getItem(key)) ?? initial),
 }));
 
 const originalFetch = global.fetch;

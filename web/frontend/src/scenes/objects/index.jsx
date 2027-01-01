@@ -94,7 +94,7 @@ const Objects = () => {
     <Box m="20px">
       <Header
         title="Digital Objects"
-        subtitle="List of the objects matching Filter"
+        subtitle="Select a file to inspect its characterisation results."
       ></Header>
       <Box height="75vh">
         <Table

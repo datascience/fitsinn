@@ -11,6 +11,14 @@ import java.text.ParseException;
 class CriteriaParserTest {
 
     @Test
+    void conflictScopeUsesLiteralValuesAndRejectsPartialFilters() throws ParseException {
+        CriteriaParser parser = new CriteriaParser();
+        Assert.assertEquals("SingleFilterCriteria{searchKey=FORMAT, operation=NOT_EQUAL, searchValue='Text (plain)'}",
+                parser.parse("FORMAT != \"Text (plain)\"").toString());
+        Assert.assertThrows(ParseException.class, () -> parser.parse("FORMAT=\"PDF\" invalid"));
+    }
+
+    @Test
     void parseBasic() throws ParseException {
 
         String s = "FORMAT=\"Portable Document Format\"";

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Box, Button, Typography, useTheme } from "@mui/material";
 import Grid2 from "@mui/material/Unstable_Grid2";
 import { useSessionStorage } from "@uidotdev/usehooks";
@@ -17,14 +18,6 @@ const Dashboard = () => {
   const [filter] = useSessionStorage("filterString", "");
   const { dataset, properties } = useDataset();
   const [globalStatistics, setGlobalStatistics] = useState({});
-  const [conflictResolution, setConflictResolution] = useSessionStorage(
-    "conflictResolution",
-    {
-      color: colors.blueAccent[700],
-      text: "resolve",
-    }
-  );
-
   useEffect(() => {
     const controller = new AbortController();
     const fetchStatistics = async () => {
@@ -43,34 +36,6 @@ const Dashboard = () => {
     });
     return () => controller.abort();
   }, [filter, dataset]);
-
-  const handleClick = () => {
-    console.log("Conflict resolution started");
-    const fetchPost = async () => {
-      var requestOptions = {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        redirect: "follow",
-      };
-      await fetch(
-        BACKEND_URL + "/resolveconflicts?" +
-          new URLSearchParams({
-            datasetName: dataset
-          }),
-        requestOptions
-      );
-      setConflictResolution({
-        color: colors.blueAccent[700],
-        text: "resolved",
-      });
-      console.log("Conflict resolution finished");
-    };
-    fetchPost();
-    setConflictResolution({
-      color: colors.blueAccent[300],
-      text: "resolving",
-    });
-  };
 
   return (
     <Box m="20px">
@@ -134,7 +99,7 @@ const Dashboard = () => {
             justifyContent="center"
           >
             <StatBox
-              subtitle="Conflct Rate (%)"
+              subtitle="Conflict Rate (%)"
               title={
                 globalStatistics.conflictRate == null
                   ? 0
@@ -152,9 +117,9 @@ const Dashboard = () => {
                 },
               }}
             >
-              <Button onClick={handleClick}>
+              <Button component={Link} to="/conflicts">
                 <Typography variant="h5" fontWeight="600">
-                  {conflictResolution.text}
+                  Review
                 </Typography>
               </Button>
             </Box>

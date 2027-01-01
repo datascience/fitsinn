@@ -5,7 +5,7 @@ import rocks.artur.api_impl.filter.FilterOperation;
 public enum SearchOperation {
     EQUALITY, NEGATION, GREATER_THAN, LESS_THAN, GREATER_THAN_OR_EQUAL, LESS_THAN_OR_EQUAL, CONTAINS;
 
-    public static final String[] SIMPLE_OPERATION_SET = {"=", "!", ">", "<", ">=", "<="};
+    public static final String[] SIMPLE_OPERATION_SET = {"=", "!=", "!", ">", "<", ">=", "<="};
 
     public static final String OR_PREDICATE_FLAG = "'";
 
@@ -23,6 +23,9 @@ public enum SearchOperation {
         switch (input) {
             case "=":
                 return FilterOperation.EQUAL;
+            case "!=":
+            case "!":
+                return FilterOperation.NOT_EQUAL;
             case ">":
                 return FilterOperation.GREATER;
             case "<":
